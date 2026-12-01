@@ -1,19 +1,1107 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cheky</title>
-<style>
-  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #14213d; color: #f5f6f9; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
-  h1 { font-size: 48px; margin: 0 0 8px; }
-  p { color: #c9d3e3; font-size: 17px; margin: 0; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Cheky</title>
+  <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-title" content="Cheky">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <link rel="icon" type="image/png" href="icono-192.png">
+  <style>
+    :root {
+      --bg: #f5f6f8; --card: #ffffff; --ink: #1c2230; --muted: #5c6577; --line: #dde1e8;
+      --pri: #1f5fbf; --ok: #1d7f4a; --okbg: #e7f4ec; --warn: #9a5b00; --warnbg: #fff3df;
+      --err: #b3261e; --errbg: #fdeceb; --comida: #5b4bb7; --salida: #37474f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+    main { max-width: 480px; margin: 0 auto; padding: 16px; }
+    body.kiosco main { max-width: 640px; }
+    h1 { font-size: 22px; margin: 4px 0 4px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 12px 0; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+    input { width: 100%; font-size: 20px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+    input:focus { outline: 2px solid var(--pri); border-color: var(--pri); }
+    button { font: inherit; cursor: pointer; }
+    .pri { width: 100%; margin-top: 16px; padding: 14px; font-size: 17px; font-weight: 600; color: #fff; background: var(--pri); border: 0; border-radius: 10px; }
+    .big { display: block; width: 100%; margin: 10px 0; padding: 22px; font-size: 22px; font-weight: 700; color: #fff; background: var(--pri); border: 0; border-radius: 14px; }
+    .big.SALIDA { background: var(--salida); }
+    .big.INICIO_COMIDA, .big.FIN_COMIDA { background: var(--comida); }
+    button:disabled { opacity: .55; cursor: default; }
+    .link { background: none; border: 0; color: var(--pri); padding: 8px 0; font-size: 15px; text-decoration: none; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .msg { padding: 10px 12px; border-radius: 8px; margin: 12px 0; font-size: 15px; }
+    .msg.err { background: var(--errbg); color: var(--err); }
+    .msg.ok { background: var(--okbg); color: var(--ok); }
+    .pasos { margin: 12px 0 0; padding-left: 20px; line-height: 1.5; }
+    .instalar strong { display: block; margin-bottom: 4px; }
+    .instalar .link { display: block; margin: 8px auto 0; }
+    .pasos li { margin: 4px 0; }
+    a.boton { display: block; box-sizing: border-box; text-align: center; text-decoration: none; }
+    .pista { font-size: 15px; }
+    .pista strong { display: block; margin-bottom: 4px; }
+    .msg.warn { background: var(--warnbg); color: var(--warn); }
+    .aviso-foto { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: #eaf1fb; color: #1b4f9c; font-size: 15px; font-weight: 600; margin: 12px 0 4px; }
+    .disp { border-color: #f1c27d; background: #fffaf2; }
+    .disp strong { display: block; font-size: 17px; margin-bottom: 6px; }
+    .codigo { font: 700 30px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 4px; text-align: center; padding: 12px; margin: 12px 0 4px; background: #fff; border: 1px dashed #d59a3c; border-radius: 10px; }
+    .cam { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #10141c; border-radius: 14px; overflow: hidden; margin: 12px 0; }
+    .cam video, .cam img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam video { transform: scaleX(-1); }
+    .cam .cuenta { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 64px; font-weight: 700; text-shadow: 0 2px 12px rgba(0,0,0,.6); pointer-events: none; }
+    .foto-btn { position: relative; overflow: hidden; text-align: center; cursor: pointer; }
+    .foto-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .comp { text-align: center; }
+    .obs { margin: 16px 0 4px; display: grid; gap: 8px; text-align: left; }
+    .obs-titulo { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .obs-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border-radius: 12px; background: #f3f5f8; }
+    .obs-ic { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--muted); }
+    .obs-ic svg { width: 18px; height: 18px; }
+    .obs-txt b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+    .obs-txt span { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
+    .obs-txt .tip { color: #1b4f9c; }
+    .comp .mini.vacia { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #f3f5f8; border: 1px dashed #c9ced8; color: var(--muted); font-size: 11px; }
+    .comp .mini.vacia svg { width: 20px; height: 20px; }
+    .confirma { margin-top: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .confirma p { margin: 0 0 4px; font-size: 16px; }
+    .confirma .muted { margin: 0 0 12px; }
+    .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dos .pri { margin-top: 0; }
+    .pri.sec { background: #fff; color: var(--pri); border: 1px solid var(--pri); }
+    .comp .tipo { font-size: 18px; font-weight: 600; color: var(--ok); }
+    .comp .hora { font-size: 48px; font-weight: 700; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .comp .mini { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; margin: 8px auto 0; display: block; border: 1px solid var(--line); }
+    .comp dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; text-align: left; font-size: 14px; margin: 12px 0 0; }
+    .comp dt { color: var(--muted); }
+    .comp dd { margin: 0; word-break: break-all; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td { padding: 9px 4px; border-bottom: 1px solid var(--line); }
+    td.r { text-align: right; color: var(--muted); }
+    .reloj { font-size: 64px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; margin: 8px 0 0; }
+    .estado { font-size: 15px; }
+    textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); resize: vertical; min-height: 64px; }
+    textarea:focus { outline: 2px solid var(--pri); border-color: var(--pri); }
+    .sup-entrada { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 16px 0 4px; padding: 14px 16px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); }
+    .sup-entrada b { display: block; font-size: 16px; }
+    .sup-entrada span.muted { display: block; margin-top: 2px; }
+    .insignia { flex: none; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: var(--err); color: #fff; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .insignia.cero { background: var(--okbg); color: var(--ok); }
+    .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; margin: 12px 0; background: #e9edf3; border-radius: 12px; }
+    .tabs button { padding: 9px 2px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; }
+    .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(16,20,28,.12); }
+    .tabs .n { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--err); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+    .resumen-eq { font-size: 15px; margin: 4px 0 8px; }
+    .persona { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .persona:last-child { border-bottom: 0; }
+    .persona > button { all: unset; display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; }
+    .persona > button:focus-visible { outline: 2px solid var(--pri); border-radius: 6px; }
+    .persona .quien b { display: block; font-size: 16px; font-weight: 600; }
+    .persona .quien span { display: block; font-size: 13px; color: var(--muted); }
+    .chip { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .chip.SIN_ENTRADA { background: var(--warnbg); color: var(--warn); }
+    .chip.TRABAJANDO { background: var(--okbg); color: var(--ok); }
+    .chip.COMIDA { background: #eeebfa; color: var(--comida); }
+    .chip.SALIO { background: #eceff3; color: var(--salida); }
+    .marcas-dia { margin: 10px 0 0; display: grid; gap: 8px; }
+    .marcas-dia[hidden] { display: none; }
+    .marca-dia { padding: 10px 12px; background: #f6f8fb; border-radius: 10px; font-size: 14px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+    .tag { padding: 3px 8px; border-radius: 6px; background: var(--warnbg); color: var(--warn); font-size: 13px; font-weight: 600; }
+    .tag.ok { background: var(--okbg); color: var(--ok); }
+    .tag.mal { background: var(--errbg); color: var(--err); }
+    .item h2 { font-size: 17px; margin: 0; }
+    .item .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+    .item .acciones { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+    .item .codigo { font-size: 24px; letter-spacing: 3px; padding: 8px; margin: 12px 0 2px; }
+    .item .nota-cod { font-size: 13px; color: var(--muted); text-align: center; }
+    .item .diag { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #eaf1fb; color: #1b4f9c; font-size: 14px; }
+    .foto-sup { width: 100%; max-width: 240px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; margin-top: 10px; display: block; border: 1px solid var(--line); }
+    .item .propio { margin-top: 10px; font-size: 14px; color: var(--muted); }
+    .item .formita { margin-top: 12px; }
+    .item .formita label { margin-top: 0; }
+    .vacio { text-align: center; padding: 28px 16px; color: var(--muted); }
+    .vacio b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+    .pie { margin-top: 20px; text-align: center; font-size: 13px; color: var(--muted); }
+    .pie a { color: var(--muted); }
+  </style>
 </head>
 <body>
-  <div>
-    <h1>Cheky</h1>
-    <p>Registro electrónico de jornada · Cygnus Estrial</p>
-  </div>
+  <main id="app"><p class="muted">Cargando…</p></main>
+
+  <script src="config.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const PARAMS = new URLSearchParams(location.search);
+    const MODO = PARAMS.get('v') === 'kiosco' ? 'kiosco' : 'celular';
+    const VERSION = 'web 1.0';
+    const URL_APP = location.origin + location.pathname;
+    const API = window.CHEKY_API || '';
+    if (MODO === 'kiosco') document.body.classList.add('kiosco');
+    if (MODO === 'kiosco') document.body.classList.add('kiosco');
+    const app = document.getElementById('app');
+    const ETQ = { ENTRADA: 'Entrada', INICIO_COMIDA: 'Inicio de comida', FIN_COMIDA: 'Fin de comida', SALIDA: 'Salida' };
+    const st = { token: null, disp: null, perfil: null, estado: null, dispositivo: null, kiosco: null, sup: null, supMs: 0 };
+    let temporizador = null;
+
+    // ---------- utilidades ----------
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const almacen = {
+      get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } }
+    };
+    /** true si este navegador puede guardar datos (sin esto no se puede amarrar el celular). */
+    function almacenFunciona() {
+      try {
+        const k = '__prueba_' + Date.now();
+        localStorage.setItem(k, '1');
+        const ok = localStorage.getItem(k) === '1';
+        localStorage.removeItem(k);
+        return ok;
+      } catch (e) { return false; }
+    }
+    function nuevoUuid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+      const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    }
+    const nuevoId = nuevoUuid;
+    /** Nombre de la app si la página está abierta en el navegador interno de otra app (WhatsApp, Facebook…). */
+    function navegadorEnApp(ua) {
+      ua = ua || navigator.userAgent || '';
+      const apps = [
+        [/WhatsApp/i, 'WhatsApp'], [/FBAN|FBAV|FB_IAB|FBIOS|FB4A/i, 'Facebook'], [/Messenger|MessengerForiOS|Orca-Android/i, 'Messenger'],
+        [/Instagram/i, 'Instagram'], [/musical_ly|BytedanceWebview|TikTok/i, 'TikTok'], [/Snapchat/i, 'Snapchat'],
+        [/Line\//i, 'LINE'], [/MicroMessenger/i, 'WeChat'], [/Telegram/i, 'Telegram'], [/GSA\//i, 'la app de Google']
+      ];
+      for (const [re, nombre] of apps) if (re.test(ua)) return nombre;
+      if (/Android/i.test(ua) && /; wv\)/.test(ua)) return 'otra app';
+      return null;
+    }
+    const esIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    /** Pide al navegador que no borre los datos del checador por su cuenta (si lo permite). */
+    function pedirPersistencia() {
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+        }
+      } catch (e) { /* sin soporte */ }
+    }
+    const $ = sel => app.querySelector(sel);
+    const aviso = (texto, tipo) => texto ? `<div class="msg ${tipo || 'err'}">${esc(texto)}</div>` : '';
+    const primerNombre = n => String(n || '').split(' ')[0];
+    const dormir = ms => new Promise(r => setTimeout(r, ms));
+    const codigoBonito = c => String(c || '').replace(/(.{4})(.{4})/, '$1 $2');
+
+    function limpiarTemporizador() { if (temporizador) { clearTimeout(temporizador); temporizador = null; } }
+
+    function pie(extra) {
+      const prueba = ' · <a href="poc/">Probar este dispositivo</a>';
+      const serv = st.verServidor ? ' · servidor ' + esc(st.verServidor) : '';
+      return `<div class="pie">${extra ? esc(extra) + ' · ' : ''}Cheky ${esc(VERSION)}${serv}${prueba}</div>`;
+    }
+
+    /**
+     * Llama al servidor (API web de Apps Script); reintenta con espera creciente si hay saturación o falla de red.
+     * El cuerpo va como text/plain para evitar el «preflight» de CORS.
+     */
+    async function llamarApi(fn, args) {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 45000);
+      try {
+        const resp = await fetch(API, {
+          method: 'POST', redirect: 'follow', signal: ctl.signal,
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ accion: fn, args })
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return await resp.json();
+      } finally { clearTimeout(t); }
+    }
+    function rpc(fn, ...args) {
+      return new Promise((resolve, reject) => {
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API) && !/^http:\/\/(127\.0\.0\.1|localhost):\d+\/.+\/exec$/.test(API)) {
+          return reject(new Error('Cheky no está configurado: falta la dirección del servidor.'));
+        }
+        let intento = 0;
+        const reintentar = () => { setTimeout(llamar, 1000 * Math.pow(2, intento)); intento++; };
+        const llamar = () => {
+          llamarApi(fn, args).then(r => {
+            if (r && r.version) st.verServidor = r.version;
+            if (r && r.ok) return resolve(r.data);
+            if (r && r.code === 'OCUPADO' && intento < 4) return reintentar();
+            const err = new Error((r && r.error) || 'Error desconocido.');
+            err.code = r && r.code;
+            if (err.code === 'SESION') { err.sesion = true; sesionExpirada(err.message); }
+            reject(err);
+          }).catch(() => {
+            if (intento < 4) return reintentar();
+            reject(new Error('No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.'));
+          });
+        };
+        llamar();
+      });
+    }
+
+    function sesionExpirada(mensaje) {
+      limpiarTemporizador();
+      if (MODO === 'kiosco') {
+        almacen.set('kio', null);
+        st.kiosco = null;
+        vistaAbrirKiosco(mensaje);
+      } else {
+        almacen.set('tok', null);
+        st.token = null;
+        vistaLogin(mensaje);
+      }
+    }
+
+    function ocupado(form, texto) {
+      form.querySelectorAll('button, input').forEach(el => { el.disabled = true; });
+      const b = form.querySelector('.pri');
+      if (b && texto) b.textContent = texto;
+    }
+
+    /** Ubicación del celular; resuelve null si no se puede obtener (la marca queda para revisión). */
+    function obtenerUbicacion() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve(null);
+        let listo = false;
+        const fin = v => { if (!listo) { listo = true; resolve(v); } };
+        setTimeout(() => fin(null), 12000);
+        navigator.geolocation.getCurrentPosition(
+          p => fin({ lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy }),
+          () => fin(null),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+        );
+      });
+    }
+
+    // ---------- cámara ----------
+    function motivoCamara(e) {
+      const n = e && e.name;
+      if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return 'permiso de cámara negado o bloqueado';
+      if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') return 'no se encontró cámara';
+      if (n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError') return 'la cámara está ocupada por otra app';
+      if (n === 'Timeout') return 'la cámara no respondió';
+      return 'error de cámara';
+    }
+
+    /**
+     * Abre la cámara frontal en el <video>, cuenta 2 segundos y toma una foto JPEG de 320 px (calidad 0.6).
+     * Devuelve {b64, url} o {sin: motivo}. Siempre apaga la cámara al terminar.
+     */
+    async function capturarFoto(video, cuenta, avisar) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return { sin: 'este navegador no da acceso a la cámara' };
+      avisar('Abriendo cámara…');
+      let stream = null, vencido = false;
+      const pedir = navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      try {
+        stream = await Promise.race([pedir, new Promise((_, rej) => setTimeout(() => { vencido = true; rej({ name: 'Timeout' }); }, 15000))]);
+      } catch (e) {
+        if (vencido) pedir.then(s => s.getTracks().forEach(t => t.stop())).catch(() => {});
+        return { sin: motivoCamara(e) };
+      }
+      try {
+        video.srcObject = stream;
+        video.muted = true;
+        await video.play();
+        for (let i = 0; i < 30 && !video.videoWidth; i++) await dormir(100);
+        if (!video.videoWidth) return { sin: 'la cámara no mostró imagen' };
+        for (let i = 2; i > 0; i--) { cuenta.textContent = i; avisar('Mira a la cámara…'); await dormir(800); }
+        cuenta.textContent = '';
+        const w = 320, h = Math.round(video.videoHeight * w / video.videoWidth) || 240;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(video, 0, 0, w, h);
+        const url = c.toDataURL('image/jpeg', 0.6);
+        if (!url.startsWith('data:image/jpeg')) return { sin: 'no se pudo generar la foto' };
+        return { b64: url.split(',')[1], url: url, origen: 'DIRECTA' };
+      } catch (e) {
+        return { sin: motivoCamara(e) };
+      } finally {
+        stream.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
+      }
+    }
+
+    /** Consejo según por qué falló la cámara. */
+    function consejoCamara(motivo) {
+      if (/permiso/.test(motivo)) {
+        return esIOS()
+          ? 'Cuando el iPhone pregunte, toca «Permitir». Si ya lo negaste: en Safari toca «aA» junto a la dirección › Configuración del sitio web › Cámara › Permitir. Si abriste Cheky desde la pantalla de inicio, ciérralo y ábrelo de nuevo.'
+          : 'Cuando el celular pregunte, toca «Permitir». Si ya lo negaste: toca el candado junto a la dirección › Permisos › Cámara › Permitir.';
+      }
+      if (/ocupada/.test(motivo)) return 'Cierra la app que esté usando la cámara (videollamada, cámara) e intenta de nuevo.';
+      return 'Intenta de nuevo. Si sigue fallando, avisa a tu gerente.';
+    }
+
+    /**
+     * La cámara en vivo no abrió: ofrece reintentar o, con confirmación, registrar sin foto.
+     * Resuelve 'reintentar' o {sin: motivo}. No hay forma de elegir fotos guardadas.
+     */
+    function capturaFallida(titulo, motivo) {
+      app.innerHTML = `
+        <h1>${esc(titulo)}</h1>
+        <div class="card disp">
+          <strong>No se pudo abrir la cámara</strong>
+          <div>${esc(consejoCamara(motivo))}</div>
+          <button class="pri" id="reintentar">Intentar de nuevo</button>
+        </div>
+        <p class="muted" id="nota"></p>
+        <button class="link" id="sin-foto">Continuar sin foto</button>
+        <div class="confirma" id="confirma" hidden>
+          <p><b>¿Registrar sin foto?</b></p>
+          <p class="muted">Tu marca se guarda igual y tu gerente la confirmará.</p>
+          <div class="dos">
+            <button class="pri sec" id="volver-foto">Tomar foto</button>
+            <button class="pri" id="si-sin-foto">Registrar sin foto</button>
+          </div>
+        </div>`;
+      return new Promise(resolve => {
+        $('#reintentar').addEventListener('click', () => resolve('reintentar'));
+        $('#volver-foto').addEventListener('click', () => resolve('reintentar'));
+        $('#sin-foto').addEventListener('click', () => { $('#sin-foto').hidden = true; $('#confirma').hidden = false; $('#si-sin-foto').focus(); });
+        $('#si-sin-foto').addEventListener('click', () => { $('#confirma').hidden = true; resolve({ sin: motivo + ' · eligió continuar sin foto' }); });
+      });
+    }
+
+    /** Pantalla de captura (solo cámara en vivo). Devuelve la foto (o motivo) y deja una vista fija de lo capturado. */
+    async function pantallaCaptura(titulo, conFoto) {
+      for (;;) {
+        app.innerHTML = `
+          <h1>${esc(titulo)}</h1>
+          ${conFoto ? `<div class="aviso-foto">📷 Se tomará una foto como comprobante</div>
+          <div class="cam" id="cam"><video autoplay playsinline muted></video><div class="cuenta"></div></div>` : ''}
+          <p class="muted" id="nota">Preparando…</p>`;
+        if (!conFoto) return null;
+        const avisar = t => { const n = $('#nota'); if (n) n.textContent = t; };
+        const foto = await capturarFoto($('#cam video'), $('#cam .cuenta'), avisar);
+        if (foto.b64) {
+          const cam = $('#cam');
+          if (cam) cam.innerHTML = `<img src="${foto.url}" alt="Foto tomada">`;
+          return foto;
+        }
+        const r = await capturaFallida(titulo, foto.sin);
+        if (r !== 'reintentar') {
+          app.innerHTML = `<h1>${esc(titulo)}</h1><p class="muted" id="nota">Preparando…</p>`;
+          return r;
+        }
+      }
+    }
+
+    const paraServidor = foto => !foto ? null
+      : (foto.b64 ? { b64: foto.b64, origen: foto.origen, edad_s: foto.edad_s === undefined ? null : foto.edad_s } : { sin: foto.sin });
+
+    const ICONO = {
+      camara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2l1.4-2h7.8l1.4 2h2.2A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/><path d="M3 3l18 18"/></svg>',
+      ubicacion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'
+    };
+
+    /** Observaciones del comprobante: una sección neutral, en segunda persona, con consejo solo si hay algo que hacer. */
+    function observaciones(r, foto) {
+      const items = [];
+      const motivo = (foto && foto.sin) || '';
+      if (r.foto === 'SIN_FOTO') {
+        let tip = '';
+        if (/permiso/.test(motivo)) tip = 'Para la próxima, permite el acceso a la cámara cuando tu celular lo pida.';
+        else if (/no se encontró|ocupada|no respondió|no mostró|no se pudo/.test(motivo)) tip = 'Si vuelve a pasar, avísale a tu gerente.';
+        items.push({ ic: ICONO.camara, t: 'Sin foto', d: 'Tu gerente confirmará esta marca.', tip });
+      }
+      if (r.foto === 'FOTO_ERROR') items.push({ ic: ICONO.camara, t: 'La foto no se pudo guardar', d: 'Tu gerente confirmará esta marca.', tip: '' });
+      if (r.zona === 'SIN_UBICACION') items.push({ ic: ICONO.ubicacion, t: 'Sin ubicación', d: 'Tu gerente confirmará esta marca.', tip: 'Para la próxima, activa la ubicación de tu celular.' });
+      if (r.zona === 'SI') items.push({ ic: ICONO.ubicacion, t: `Fuera de la sucursal (a ${Number(r.distancia_m).toLocaleString('es-MX')} m)`, d: 'Tu gerente confirmará esta marca.', tip: '' });
+      if (!items.length) return '';
+      return `<div class="obs">
+          <div class="obs-titulo">${items.length === 1 ? 'Una observación' : items.length + ' observaciones'}</div>
+          ${items.map(i => `<div class="obs-item"><span class="obs-ic">${i.ic}</span><div class="obs-txt"><b>${esc(i.t)}</b><span>${esc(i.d)}</span>${i.tip ? `<span class="tip">${esc(i.tip)}</span>` : ''}</div></div>`).join('')}
+        </div>`;
+    }
+
+    function htmlComprobante(r, foto) {
+      let miniatura = '';
+      if (r.foto === 'OK' && foto && foto.url) miniatura = `<img class="mini" src="${foto.url}" alt="Foto del registro">`;
+      else if (r.foto === 'SIN_FOTO' || r.foto === 'FOTO_ERROR') miniatura = `<div class="mini vacia">${ICONO.camara}<span>Sin foto</span></div>`;
+      return `<div class="card comp">
+          <div class="tipo">✓ Registro guardado: ${esc(r.etiqueta)}</div>
+          <div class="hora">${esc(r.hora)}</div>
+          <div class="muted">${esc(r.fecha)} · ${esc(r.sucursal)}</div>
+          ${miniatura}
+          ${observaciones(r, foto)}
+          <dl>
+            <dt>Colaborador</dt><dd>${esc(r.nombre)}</dd>
+            <dt>Folio</dt><dd>${esc(r.seq)}</dd>
+            <dt>Huella</dt><dd>${esc(r.huella)}</dd>
+          </dl>
+        </div>`;
+    }
+
+    function htmlBotones(permitidos) {
+      return permitidos.map(t => `<button class="big ${t}" data-tipo="${t}">${ETQ[t]}</button>`).join('');
+    }
+
+    function htmlUltimo(estado) {
+      return estado && estado.ultimo
+        ? `Último registro: <strong>${esc(estado.ultimo.etiqueta)}</strong> · ${esc(estado.ultimo.fecha)} ${esc(estado.ultimo.hora)}`
+        : 'Sin registros recientes.';
+    }
+
+    // =====================================================================
+    // MODO CELULAR
+    // =====================================================================
+
+    let continuarEnApp = false;
+    /** Antes del primer ingreso en un navegador interno: pide abrir el checador en el navegador normal. */
+    function vistaAbrirFuera(nombreApp) {
+      limpiarTemporizador();
+      const ios = esIOS();
+      const url = URL_APP || '';
+      const intent = !ios && url ? 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end' : '';
+      app.innerHTML = `
+        <h1>Cheky</h1>
+        <div class="card disp">
+          <strong>Abre el checador en ${ios ? 'Safari' : 'Chrome'}</strong>
+          <div>Lo abriste desde ${esc(nombreApp)}. Ahí tu celular no queda bien registrado y después te pediría autorización otra vez.</div>
+          ${intent ? `<a class="pri boton" id="abrir-chrome" href="${esc(intent)}" target="_top">Abrir en Chrome</a>` : ''}
+          ${url ? `<button class="${intent ? 'pri sec' : 'pri'}" id="copiar-liga">Copiar el enlace</button>` : ''}
+          <div class="muted" id="copiado"></div>
+          <ol class="pasos">
+            ${ios
+              ? '<li>Toca el botón <b>···</b> o <b>Compartir</b> de esta pantalla.</li><li>Elige <b>Abrir en Safari</b> (o «Abrir en el navegador»).</li>'
+              : '<li>Toca el menú <b>⋮</b> de esta pantalla.</li><li>Elige <b>Abrir en Chrome</b> (o «Abrir en el navegador»).</li>'}
+            <li>Ya en ${ios ? 'Safari' : 'Chrome'}, agrega un acceso directo a tu pantalla de inicio y entra siempre desde ahí.</li>
+          </ol>
+        </div>
+        <p class="muted"><button class="link" id="seguir-aqui">Continuar aquí de todos modos</button></p>
+        ${pie()}`;
+      const copiar = $('#copiar-liga');
+      if (copiar) copiar.addEventListener('click', () => {
+        const listo = () => { $('#copiado').textContent = 'Enlace copiado. Pégalo en ' + (ios ? 'Safari' : 'Chrome') + '.'; };
+        const respaldo = () => {
+          const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select();
+          try { document.execCommand('copy'); listo(); } catch (e) { $('#copiado').textContent = url; }
+          t.remove();
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(listo, respaldo); else respaldo();
+      });
+      $('#seguir-aqui').addEventListener('click', () => { continuarEnApp = true; vistaLogin(); });
+    }
+
+    function vistaLogin(error, mensaje) {
+      limpiarTemporizador();
+      st.sup = null; tabSup = null;
+      app.innerHTML = `
+        <h1>Cheky</h1>
+        <p class="muted">Registro de jornada laboral</p>
+        ${mensaje || ''}
+        <form class="card" id="f" autocomplete="on">
+          <label for="emp">Clave de empresa</label>
+          <input id="emp" autocapitalize="characters" value="${esc(almacen.get('emp') || '')}" required>
+          <label for="num">Número de empleado</label>
+          <input id="num" inputmode="numeric" autocomplete="username" required>
+          <label for="pin">PIN</label>
+          <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" required>
+          ${aviso(error)}
+          <button class="pri">Ingresar</button>
+        </form>
+        ${pie()}`;
+      const f = $('#f');
+      (almacen.get('emp') ? $('#num') : $('#emp')).focus();
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        if (!almacenFunciona()) {
+          return vistaLogin('Este navegador no permite guardar datos (¿ventana de incógnito o navegador dentro de otra app?). ' +
+            'Abre la liga en Chrome o Safari normal, o marca en el kiosco de tu sucursal.');
+        }
+        const emp = $('#emp').value.trim().toUpperCase(), num = $('#num').value.trim(), pin = $('#pin').value.trim();
+        const disp = almacen.get('disp') || nuevoUuid();
+        ocupado(f, 'Verificando…');
+        rpc('login', emp, num, pin, disp, navigator.userAgent).then(d => {
+          almacen.set('disp', d.id_dispositivo);
+          pedirPersistencia();
+          almacen.set('emp', emp);
+          almacen.set('tok', d.token);
+          st.token = d.token; st.disp = d.id_dispositivo;
+          aplicarResumen(d);
+          continuar();
+        }).catch(e => { if (!e.sesion) vistaLogin(e.message); });
+      });
+    }
+
+    function aplicarResumen(d) {
+      st.perfil = d.perfil; st.dispositivo = d.dispositivo; st.estado = d.estado;
+    }
+
+    /** Después de entrar: primero el dispositivo, luego el PIN temporal, luego la pantalla de marcaje. */
+    function continuar(mensaje) {
+      if (st.dispositivo.estado !== 'ACTIVO') return vistaPendiente(mensaje);
+      if (st.perfil.debe_cambiar_pin) return vistaCambiarPin(true);
+      vistaInicio(mensaje);
+    }
+
+    function botonSalir() {
+      $('#salir').addEventListener('click', () => {
+        rpc('logout', st.token).catch(() => {});
+        almacen.set('tok', null); st.token = null; // el id del celular se conserva
+        vistaLogin();
+      });
+    }
+
+    function vistaPendiente(mensaje) {
+      const p = st.perfil, d = st.dispositivo;
+      const revocado = d.estado === 'REVOCADO';
+      app.innerHTML = `
+        <div class="row">
+          <div><h1>Hola, ${esc(primerNombre(p.nombre))}</h1><div class="muted">${esc(p.sucursal)} · ${esc(p.empresa)}</div></div>
+          <button class="link" id="salir">Salir</button>
+        </div>
+        ${mensaje || ''}
+        <div class="card disp">
+          <strong>${revocado ? 'Este celular fue dado de baja para tu usuario' : 'Este celular aún no está autorizado para marcar'}</strong>
+          <div>Pide a tu gerente que lo autorice y dale este código:</div>
+          <div class="codigo">${esc(codigoBonito(d.codigo))}</div>
+          <button class="pri" id="revisar">Ya me autorizaron</button>
+        </div>
+        ${revocado ? '' : `<div class="card pista">
+          <strong>¿Ya marcabas con este celular?</strong>
+          <div>${esIOS() && enPantallaInicio()
+            ? 'Parece que agregaste Cheky a tu pantalla de inicio sin usar el botón «Instalar en pantalla de inicio». Bórralo, abre Cheky en Safari, entra y toca ese botón: así queda autorizado sin pedírselo a tu gerente.'
+            : `Seguramente esta vez lo abriste ${navegadorEnApp() ? 'desde ' + esc(navegadorEnApp()) : 'de otra forma'} o se borraron los datos del navegador.
+          Ábrelo como lo hacías antes${esIOS() ? ' (en Safari o desde el ícono de Cheky)' : ' (en Chrome o desde el ícono de Cheky)'} y podrás marcar sin esperar.`}</div>
+        </div>`}
+        <p class="muted">Mientras tanto puedes registrar tu jornada en el kiosco de tu sucursal.</p>
+        ${pie()}`;
+      botonSalir();
+      $('#revisar').addEventListener('click', ev => {
+        ev.target.disabled = true; ev.target.textContent = 'Revisando…';
+        rpc('estado', st.token, st.disp).then(d => {
+          aplicarResumen(d);
+          continuar(d.dispositivo.estado === 'ACTIVO' ? aviso('Celular autorizado.', 'ok') : aviso('Todavía no está autorizado.', 'warn'));
+        }).catch(e => { if (!e.sesion) vistaPendiente(aviso(e.message)); });
+      });
+    }
+
+    function vistaInicio(mensaje) {
+      const p = st.perfil;
+      app.innerHTML = `
+        <div class="row">
+          <div><h1>Hola, ${esc(primerNombre(p.nombre))}</h1><div class="muted">${esc(p.sucursal)} · ${esc(p.empresa)}</div></div>
+          <button class="link" id="salir">Salir</button>
+        </div>
+        <div class="card estado">${htmlUltimo(st.estado)}</div>
+        ${mensaje || ''}
+        ${p.requiere_foto ? '<div class="aviso-foto">📷 Se tomará una foto como comprobante</div>' : ''}
+        <div id="botones">${htmlBotones(st.estado.permitidos)}</div>
+        <p class="muted">Al marcar se registran tu ubicación y la hora oficial del servidor.</p>
+        ${esGerente() ? `<button class="sup-entrada" id="sup">${htmlEntradaSup()}</button>` : ''}
+        ${htmlTarjetaInstalar()}
+        <div class="row">
+          <button class="link" id="hist">Mi historial</button>
+          <button class="link" id="cpin">Cambiar PIN</button>
+        </div>
+        ${pie()}`;
+      app.querySelectorAll('.big').forEach(b => b.addEventListener('click', () => marcar(b.dataset.tipo)));
+      botonSalir();
+      $('#hist').addEventListener('click', vistaHistorial);
+      $('#cpin').addEventListener('click', () => vistaCambiarPin(false));
+      conectarTarjetaInstalar();
+      if (esGerente()) {
+        $('#sup').addEventListener('click', () => vistaSupervision());
+        if (!st.sup || Date.now() - st.supMs > 120000) {
+          rpc('supervision', st.token, st.disp).then(d => {
+            st.sup = d; st.supMs = Date.now();
+            const b = $('#sup'); if (b) b.innerHTML = htmlEntradaSup();
+          }).catch(e => { if (!e.sesion) manejarDispositivo(e); });
+        }
+      }
+    }
+
+    /** Errores que significan "el celular dejó de estar autorizado": se refresca el estado. */
+    function manejarDispositivo(e) {
+      if (e.code !== 'DISPOSITIVO') return false;
+      rpc('estado', st.token, st.disp).then(d => { aplicarResumen(d); continuar(aviso(e.message, 'warn')); })
+        .catch(x => { if (!x.sesion) vistaLogin(x.message); });
+      return true;
+    }
+
+    async function marcar(tipo) {
+      app.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      const idCliente = nuevoId(); // el mismo id en los reintentos evita duplicados
+      const ubicacionP = obtenerUbicacion(); // en paralelo con la cámara
+      const foto = await pantallaCaptura(ETQ[tipo], st.perfil.requiere_foto);
+      const nota = () => $('#nota');
+      nota().textContent = 'Obteniendo ubicación…';
+      const ubicacion = await ubicacionP;
+      nota().textContent = 'Registrando…';
+      try {
+        const r = await rpc('registrar', st.token, tipo, ubicacion, idCliente, st.disp, paraServidor(foto));
+        st.estado = r.estado;
+        app.innerHTML = htmlComprobante(r, foto) + '<button class="pri" id="listo">Listo</button>';
+        $('#listo').addEventListener('click', () => vistaInicio());
+      } catch (e) {
+        if (e.sesion || manejarDispositivo(e)) return;
+        vistaInicio(aviso(e.message));
+      }
+    }
+
+    function vistaHistorial() {
+      app.innerHTML = `<div class="row"><h1>Mi historial</h1><button class="link" id="volver">Volver</button></div>
+        <div class="card" id="lista"><p class="muted">Cargando…</p></div>`;
+      $('#volver').addEventListener('click', () => vistaInicio());
+      rpc('misRegistros', st.token, st.disp).then(filas => {
+        const revisar = f => f.zona === 'SI' || f.zona === 'SIN_UBICACION' || f.foto === 'SIN_FOTO' || f.foto === 'FOTO_ERROR';
+        $('#lista').innerHTML = filas.length
+          ? `<table>${filas.map(f => `<tr>
+                <td>${esc(f.fecha)}</td><td>${esc(f.hora.slice(0, 5))}</td><td>${esc(f.etiqueta)}${revisar(f) ? ' ⚠️' : ''}</td>
+                <td class="r">${f.origen === 'kiosco' ? 'Kiosco' : 'Celular'}</td></tr>`).join('')}</table>
+             <p class="muted">⚠️ = marcado para revisión (ubicación o foto).</p>`
+          : '<p class="muted">Aún no hay registros este mes.</p>';
+      }).catch(e => { if (!e.sesion && !manejarDispositivo(e)) $('#lista').innerHTML = aviso(e.message); });
+    }
+
+    function vistaCambiarPin(obligatorio, error) {
+      app.innerHTML = `
+        <h1>${obligatorio ? 'Crea tu PIN' : 'Cambiar PIN'}</h1>
+        <p class="muted">${obligatorio ? 'Tu PIN actual es temporal. Elige uno nuevo de 6 dígitos que solo tú conozcas.' : 'Elige un PIN de 6 dígitos.'}</p>
+        <form class="card" id="f">
+          <label for="a">PIN actual</label><input id="a" type="password" inputmode="numeric" maxlength="6" required>
+          <label for="n">PIN nuevo</label><input id="n" type="password" inputmode="numeric" maxlength="6" required>
+          <label for="c">Confirma el PIN nuevo</label><input id="c" type="password" inputmode="numeric" maxlength="6" required>
+          ${aviso(error)}
+          <button class="pri">Guardar PIN</button>
+        </form>
+        ${obligatorio ? '' : '<button class="link" id="volver">Cancelar</button>'}`;
+      if (!obligatorio) $('#volver').addEventListener('click', () => vistaInicio());
+      const f = $('#f');
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        const a = $('#a').value.trim(), n = $('#n').value.trim(), c = $('#c').value.trim();
+        if (n !== c) return vistaCambiarPin(obligatorio, 'Los PIN nuevos no coinciden.');
+        if (!/^\d{6}$/.test(n)) return vistaCambiarPin(obligatorio, 'El PIN debe tener exactamente 6 dígitos.');
+        ocupado(f, 'Guardando…');
+        rpc('cambiarPin', st.token, a, n, st.disp).then(d => {
+          aplicarResumen(d);
+          vistaInicio(aviso('PIN actualizado.', 'ok'));
+        }).catch(e => { if (!e.sesion && !manejarDispositivo(e)) vistaCambiarPin(obligatorio, e.message); });
+      });
+    }
+
+    // ---------- Supervisión del gerente ----------
+    const esGerente = () => st.perfil && ['gerente', 'admin_empresa'].includes(st.perfil.rol);
+    const totalPendientes = d => d ? d.pendientes.celulares + d.pendientes.marcas + d.pendientes.alertas : 0;
+    const fotosSup = {};
+    let tabSup = null;
+
+    function htmlEntradaSup() {
+      const d = st.sup, n = totalPendientes(d);
+      const sub = !d ? 'Equipo de hoy, celulares, marcas y alertas'
+        : n ? [d.pendientes.celulares && `${d.pendientes.celulares} celular${d.pendientes.celulares === 1 ? '' : 'es'}`,
+               d.pendientes.marcas && `${d.pendientes.marcas} marca${d.pendientes.marcas === 1 ? '' : 's'}`,
+               d.pendientes.alertas && `${d.pendientes.alertas} alerta${d.pendientes.alertas === 1 ? '' : 's'}`].filter(Boolean).join(' · ') + ' por atender'
+          : 'Todo al día';
+      return `<span><b>Supervisión</b><span class="muted">${esc(sub)}</span></span>` +
+        (d ? `<span class="insignia ${n ? '' : 'cero'}">${n ? n : '✓'}</span>` : '');
+    }
+
+    function vistaSupervision(mensaje) {
+      limpiarTemporizador();
+      app.innerHTML = `<div class="row"><h1>Supervisión</h1><button class="link" id="volver">Volver</button></div>
+        <div class="card"><p class="muted">Cargando…</p></div>`;
+      $('#volver').addEventListener('click', () => vistaInicio());
+      rpc('supervision', st.token, st.disp).then(d => {
+        st.sup = d; st.supMs = Date.now();
+        pintarSupervision(mensaje);
+      }).catch(e => { if (e.sesion || manejarDispositivo(e)) return; vistaInicio(aviso(e.message)); });
+    }
+
+    function pintarSupervision(mensaje) {
+      const d = st.sup;
+      if (!tabSup) tabSup = d.pendientes.celulares ? 'celulares' : d.pendientes.marcas ? 'marcas' : d.pendientes.alertas ? 'alertas' : 'equipo';
+      const pest = [['equipo', 'Equipo', 0], ['celulares', 'Celulares', d.pendientes.celulares], ['marcas', 'Marcas', d.pendientes.marcas], ['alertas', 'Alertas', d.pendientes.alertas]];
+      app.innerHTML = `
+        <div class="row"><h1>Supervisión</h1><button class="link" id="volver">Volver</button></div>
+        <div class="row"><div class="muted">${esc(d.alcance)} · actualizado ${esc(d.actualizado)}</div><button class="link" id="refrescar">Actualizar</button></div>
+        <div class="tabs" role="tablist">${pest.map(([k, t, n]) =>
+          `<button role="tab" data-tab="${k}" aria-selected="${tabSup === k}">${t}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div>
+        ${mensaje || ''}
+        <div id="contenido">${({ equipo: htmlEquipo, celulares: htmlCelulares, marcas: htmlMarcas, alertas: htmlAlertas })[tabSup](d)}</div>
+        ${pie()}`;
+      $('#volver').addEventListener('click', () => vistaInicio());
+      $('#refrescar').addEventListener('click', () => vistaSupervision());
+      app.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { tabSup = b.dataset.tab; pintarSupervision(); }));
+      conectarSupervision();
+    }
+
+    const ESTADO_EQ = { SIN_ENTRADA: 'Sin entrada', TRABAJANDO: 'Trabajando', COMIDA: 'En comida', SALIO: 'Salió' };
+    const ROL = { gerente: 'Gerente', admin_empresa: 'Admin', colaborador: '' };
+    const htmlTags = obs => obs.length ? `<div class="tags">${obs.map(o => `<span class="tag">${esc(o)}</span>`).join('')}</div>` : '';
+    const clave = m => m.mes + '#' + m.seq;
+    const htmlFotoBtn = m => !m.foto ? '' : fotosSup[clave(m)]
+      ? `<img class="foto-sup" src="${fotosSup[clave(m)]}" alt="Foto de la marca">`
+      : `<button class="link" data-foto="${esc(clave(m))}">Ver foto</button>`;
+    const htmlMapa = m => m.mapa ? `<a class="link" href="${esc(m.mapa)}" target="_blank" rel="noopener">Ver en mapa</a>` : '';
+
+    function htmlEquipo(d) {
+      if (!d.equipo.length) return '<div class="card vacio"><b>Sin personal</b>No hay colaboradores activos en tu sucursal.</div>';
+      const entraron = d.equipo.filter(p => p.estado !== 'SIN_ENTRADA').length;
+      const varias = d.alcance.includes(',');
+      return `<div class="resumen-eq"><b>${entraron} de ${d.equipo.length}</b> ya registraron entrada hoy.</div>
+        <div class="card">${d.equipo.map(p => `
+          <div class="persona">
+            <button aria-expanded="false" data-persona="${esc(p.num)}" ${p.marcas.length ? '' : 'disabled'}>
+              <span class="quien"><b>${esc(p.nombre)}</b><span>${esc([ROL[p.rol], varias ? p.sucursal : '', '#' + p.num].filter(Boolean).join(' · '))}</span></span>
+              <span class="chip ${p.estado}">${ESTADO_EQ[p.estado]}${p.desde ? ' · ' + esc(p.desde) : ''}</span>
+            </button>
+            <div class="marcas-dia" id="dia-${esc(p.num)}" hidden>${p.marcas.map(m => `
+              <div class="marca-dia">
+                <div class="row"><span><b>${esc(m.etiqueta)}</b> ${esc(m.hora)} · ${esc(m.origen)}</span>
+                  ${m.revision ? `<span class="tag ${m.revision === 'Confirmada' ? 'ok' : 'mal'}">${esc(m.revision)}</span>` : ''}</div>
+                ${htmlTags(m.obs)}
+                <div class="acciones row" style="justify-content:flex-start;gap:16px">${htmlFotoBtn(m)}${htmlMapa(m)}</div>
+              </div>`).join('')}</div>
+          </div>`).join('')}</div>`;
+    }
+
+    function htmlCelulares(d) {
+      if (!d.celulares.length) return '<div class="card vacio"><b>Nada pendiente</b>No hay celulares esperando autorización.</div>';
+      return d.celulares.map(c => `
+        <div class="card item" data-num="${esc(c.num)}" data-codigo="${esc(c.codigo)}">
+          <h2>${esc(c.nombre)}</h2>
+          <div class="sub">#${esc(c.num)} · solicitó ${esc(c.fecha)} · ${esc(c.navegador)}</div>
+          <div class="codigo">${esc(codigoBonito(c.codigo))}</div>
+          <div class="nota-cod">Confirma que coincide con el código de su pantalla.</div>
+          ${c.diagnostico ? `<div class="diag">${esc(c.diagnostico)}</div>` : ''}
+          ${c.propio ? '<div class="propio">Tu propia solicitud la autoriza otra persona.</div>' : `
+          <div class="zona-accion">
+            <div class="dos" style="margin-top:12px">
+              <button class="pri sec" data-accion="rechazar">Rechazar</button>
+              <button class="pri" data-accion="autorizar" data-anterior="${c.tiene_anterior ? 1 : ''}">Autorizar</button>
+            </div>
+          </div>`}
+        </div>`).join('');
+    }
+
+    function htmlMarcas(d) {
+      if (!d.marcas.length) return '<div class="card vacio"><b>Todo revisado</b>No hay marcas con observaciones en los últimos 7 días.</div>';
+      return d.marcas.map(m => `
+        <div class="card item" data-mes="${esc(m.mes)}" data-seq="${esc(m.seq)}">
+          <h2>${esc(m.nombre)}</h2>
+          <div class="sub">${esc(m.etiqueta)} · ${esc(m.fecha)} ${esc(m.hora)} · ${esc(m.origen)}</div>
+          ${htmlTags(m.obs)}
+          <div class="acciones">${htmlFotoBtn(m)}${htmlMapa(m)}</div>
+          ${m.propia ? '<div class="propio">Tus marcas las revisa otra persona.</div>' : `
+          <div class="zona-accion">
+            <div class="dos" style="margin-top:12px">
+              <button class="pri sec" data-accion="novalida">No válida</button>
+              <button class="pri" data-accion="confirmar">Confirmar</button>
+            </div>
+          </div>`}
+        </div>`).join('');
+    }
+
+    function htmlAlertas(d) {
+      if (!d.alertas.length) return '<div class="card vacio"><b>Sin alertas</b>No hay alertas pendientes en los últimos 30 días.</div>';
+      return d.alertas.map(a => `
+        <div class="card item" data-alerta="${esc(a.id)}">
+          <h2>${esc(a.titulo)}</h2>
+          <div class="sub">${esc(a.nombre)} · #${esc(a.num)} · ${esc(a.fecha)}</div>
+          <p class="muted" style="margin:8px 0 0">${esc(a.detalle)}</p>
+          ${a.propia ? '<div class="propio">Las alertas sobre ti las atiende otra persona.</div>' : `
+          <div class="zona-accion"><button class="pri sec" data-accion="atender">Marcar como atendida</button></div>`}
+        </div>`).join('');
+    }
+
+    /** Formulario en línea dentro de la tarjeta (confirmación o nota). */
+    function formita(card, { pregunta, detalle, nota, notaObligatoria, boton, alAceptar }) {
+      const zona = card.querySelector('.zona-accion');
+      const antes = zona.innerHTML;
+      zona.innerHTML = `<div class="formita">
+          ${pregunta ? `<p style="margin:0 0 4px;font-size:16px;font-weight:600">${esc(pregunta)}</p>` : ''}
+          ${detalle ? `<p class="muted" style="margin:0 0 10px">${esc(detalle)}</p>` : ''}
+          ${nota ? `<label for="nota-f">${esc(nota)}</label><textarea id="nota-f" maxlength="300"></textarea>` : ''}
+          <div class="err-f"></div>
+          <div class="dos" style="margin-top:12px">
+            <button class="pri sec" data-f="cancelar">Cancelar</button>
+            <button class="pri" data-f="aceptar">${esc(boton)}</button>
+          </div></div>`;
+      const ta = zona.querySelector('textarea');
+      if (ta) ta.focus();
+      zona.querySelector('[data-f="cancelar"]').addEventListener('click', () => { zona.innerHTML = antes; conectarSupervision(); });
+      zona.querySelector('[data-f="aceptar"]').addEventListener('click', () => {
+        const texto = ta ? ta.value.trim() : '';
+        if (notaObligatoria && texto.length < 3) {
+          zona.querySelector('.err-f').innerHTML = aviso('Escribe brevemente el motivo.');
+          return ta.focus();
+        }
+        alAceptar(texto, zona);
+      });
+    }
+
+    /** Ejecuta una acción del gerente y vuelve a pintar el panel que devuelve el servidor. */
+    function accionSup(zona, fn, ...args) {
+      zona.querySelectorAll('button, textarea').forEach(el => { el.disabled = true; });
+      const b = zona.querySelector('[data-f="aceptar"], .pri:not(.sec)') || zona.querySelector('.pri');
+      if (b) b.textContent = 'Guardando…';
+      rpc(fn, st.token, st.disp, ...args).then(r => {
+        st.sup = r.panel; st.supMs = Date.now();
+        pintarSupervision(aviso(r.mensaje, 'ok'));
+      }).catch(e => {
+        if (e.sesion || manejarDispositivo(e)) return;
+        pintarSupervision(aviso(e.message));
+      });
+    }
+
+    function conectarSupervision() {
+      app.querySelectorAll('[data-persona]').forEach(b => b.onclick = () => {
+        const abierto = b.getAttribute('aria-expanded') === 'true';
+        b.setAttribute('aria-expanded', String(!abierto));
+        $('#dia-' + b.dataset.persona).hidden = abierto;
+      });
+      app.querySelectorAll('[data-foto]').forEach(b => b.onclick = () => {
+        const [mes, seq] = b.dataset.foto.split('#');
+        b.disabled = true; b.textContent = 'Cargando foto…';
+        rpc('supFoto', st.token, st.disp, mes, seq).then(r => {
+          fotosSup[b.dataset.foto] = r.src;
+          const img = document.createElement('img');
+          img.className = 'foto-sup'; img.alt = 'Foto de la marca'; img.src = r.src;
+          b.replaceWith(img);
+        }).catch(e => {
+          if (e.sesion || manejarDispositivo(e)) return;
+          b.disabled = false; b.textContent = e.message;
+        });
+      });
+      app.querySelectorAll('.item [data-accion]').forEach(b => b.onclick = () => {
+        const card = b.closest('.item'), zona = card.querySelector('.zona-accion');
+        const acc = b.dataset.accion;
+        if (acc === 'autorizar') {
+          if (!b.dataset.anterior) return accionSup(zona, 'supAprobarDispositivo', card.dataset.num, card.dataset.codigo);
+          return formita(card, {
+            pregunta: '¿Autorizar este celular?', detalle: 'Su celular anterior dejará de funcionar para marcar.',
+            boton: 'Sí, autorizar', alAceptar: (_, z) => accionSup(z, 'supAprobarDispositivo', card.dataset.num, card.dataset.codigo)
+          });
+        }
+        if (acc === 'rechazar') return formita(card, {
+          pregunta: '¿Rechazar esta solicitud?', detalle: 'Este celular no podrá marcar. Su celular actual, si tiene, sigue funcionando.',
+          boton: 'Sí, rechazar', alAceptar: (_, z) => accionSup(z, 'supRechazarDispositivo', card.dataset.num, card.dataset.codigo)
+        });
+        if (acc === 'confirmar') return accionSup(zona, 'supRevisarMarca', card.dataset.mes, card.dataset.seq, 'CONFIRMADA', '');
+        if (acc === 'novalida') return formita(card, {
+          nota: '¿Por qué no es válida?', notaObligatoria: true, boton: 'Guardar',
+          alAceptar: (t, z) => accionSup(z, 'supRevisarMarca', card.dataset.mes, card.dataset.seq, 'NO_VALIDA', t)
+        });
+        if (acc === 'atender') return formita(card, {
+          nota: 'Nota (opcional): qué hiciste', boton: 'Guardar',
+          alAceptar: (t, z) => accionSup(z, 'supAtenderAlerta', card.dataset.alerta, t)
+        });
+      });
+    }
+
+    // ---------- Instalación en la pantalla de inicio ----------
+    const enPantallaInicio = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    function htmlTarjetaInstalar() {
+      if (enPantallaInicio() || almacen.get('instalar_oculto') === '1') return '';
+      return `<div class="card instalar">
+          <strong>Ten Cheky a un toque</strong>
+          <div>${esIOS() ? 'Instálalo en tu pantalla de inicio para abrirlo como una app.' : 'Agrégalo a tu pantalla principal para abrirlo como una app.'}</div>
+          <button class="pri sec" id="instalar">${esIOS() ? 'Instalar en pantalla de inicio' : 'Cómo agregarlo'}</button>
+          <button class="link" id="no-instalar">Ahora no</button>
+        </div>`;
+    }
+    function conectarTarjetaInstalar() {
+      const b = $('#instalar');
+      if (!b) return;
+      b.addEventListener('click', () => vistaInstalar());
+      $('#no-instalar').addEventListener('click', () => { almacen.set('instalar_oculto', '1'); vistaInicio(); });
+    }
+    /**
+     * iPhone: la app de la pantalla de inicio no comparte datos con Safari. Se pide un código de un solo uso
+     * y se pone en la dirección: el iPhone guarda esa dirección en el ícono y, al abrirlo, la app lo canjea
+     * para recibir el mismo identificador de celular. En Android no hace falta: comparte datos con Chrome.
+     */
+    function vistaInstalar() {
+      app.innerHTML = `<div class="row"><h1>Instalar Cheky</h1><button class="link" id="volver">Volver</button></div>
+        <div class="card" id="pasos"><p class="muted">Preparando…</p></div>${pie()}`;
+      const salir = () => { history.replaceState(null, '', URL_APP); vistaInicio(); };
+      $('#volver').addEventListener('click', salir);
+      if (!esIOS()) {
+        $('#pasos').innerHTML = `<ol class="pasos">
+            <li>Toca el menú <b>⋮</b> de Chrome.</li>
+            <li>Elige <b>Agregar a la pantalla principal</b> (o «Instalar app»).</li>
+            <li>Desde ahora abre Cheky con su ícono.</li></ol>`;
+        return;
+      }
+      rpc('instalacionCrear', st.token, st.disp).then(d => {
+        history.replaceState(null, '', URL_APP + '?instalar=' + encodeURIComponent(d.codigo));
+        $('#pasos').innerHTML = `<ol class="pasos">
+            <li>Toca el botón <b>Compartir</b> de Safari (el cuadro con la flecha hacia arriba).</li>
+            <li>Elige <b>Agregar a inicio</b>. Deja activado <b>Abrir como app web</b> y toca <b>Agregar</b>.</li>
+            <li>Abre Cheky con el ícono nuevo y entra con tu número y PIN. Tu celular seguirá autorizado.</li></ol>
+          <p class="muted">Hazlo ahora: esta preparación sirve una sola vez y vence en ${esc(String(d.vence_min))} minutos.</p>`;
+      }).catch(e => { if (!e.sesion && !manejarDispositivo(e)) $('#pasos').innerHTML = aviso(e.message); });
+    }
+
+    /**
+     * Antes de arrancar: recibe lo que llega en la dirección.
+     *  #traspaso=<id>&emp=<clave>&kio=<token>  → desde la dirección vieja (Apps Script) el día del cambio.
+     *  ?instalar=<código>                      → primera apertura del ícono de la pantalla de inicio (iPhone).
+     * Devuelve un mensaje para mostrar, o ''.
+     */
+    async function recibirDatosDeEntrada() {
+      let mensaje = '';
+      const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+      if (h.get('traspaso') || h.get('emp') || h.get('kio')) {
+        if (h.get('traspaso') && !almacen.get('disp')) almacen.set('disp', h.get('traspaso'));
+        if (h.get('emp') && !almacen.get('emp')) almacen.set('emp', h.get('emp'));
+        if (h.get('kio') && MODO === 'kiosco' && !almacen.get('kio')) almacen.set('kio', h.get('kio'));
+        if (h.get('traspaso')) mensaje = aviso('Bienvenido a la nueva dirección de Cheky. Entra con tu número y PIN.', 'ok');
+      }
+      const codigo = PARAMS.get('instalar');
+      if (codigo && MODO === 'celular' && !almacen.get('disp')) {
+        try {
+          const d = await rpc('instalacionCanjear', codigo);
+          almacen.set('disp', d.id_dispositivo);
+          if (d.empresa) almacen.set('emp', d.empresa);
+          mensaje = aviso('Cheky quedó instalado. Entra con tu número y PIN.', 'ok');
+        } catch (e) {
+          mensaje = aviso(e.message, 'warn');
+        }
+      }
+      if (location.hash || codigo) history.replaceState(null, '', URL_APP + (MODO === 'kiosco' ? '?v=kiosco' : ''));
+      return mensaje;
+    }
+
+    function iniciarCelular(mensaje) {
+      const tok = almacen.get('tok');
+      if (almacen.get('disp')) pedirPersistencia();
+      const enApp = navegadorEnApp();
+      // Solo antes del primer ingreso en este navegador: si ya está registrado aquí, se respeta.
+      if (enApp && !almacen.get('disp') && !continuarEnApp) return vistaAbrirFuera(enApp);
+      if (!tok) return vistaLogin(null, mensaje);
+      st.token = tok;
+      st.disp = almacen.get('disp');
+      rpc('estado', tok, st.disp).then(d => {
+        aplicarResumen(d);
+        continuar();
+      }).catch(e => { if (!e.sesion) vistaLogin(e.message); });
+    }
+
+    // =====================================================================
+    // MODO KIOSCO (no se amarra por colaborador; se identifica con su token)
+    // =====================================================================
+
+    function vistaAbrirKiosco(error) {
+      limpiarTemporizador();
+      app.innerHTML = `
+        <h1>Abrir kiosco</h1>
+        <p class="muted">Un gerente debe autorizar este dispositivo como kiosco de su sucursal.</p>
+        <form class="card" id="f">
+          <label for="emp">Clave de empresa</label>
+          <input id="emp" autocapitalize="characters" value="${esc(almacen.get('emp') || '')}" required>
+          <label for="num">Número de empleado del gerente</label>
+          <input id="num" inputmode="numeric" required>
+          <label for="pin">PIN</label>
+          <input id="pin" type="password" inputmode="numeric" maxlength="6" required>
+          ${aviso(error)}
+          <button class="pri">Abrir kiosco</button>
+        </form>
+        ${pie()}`;
+      const f = $('#f');
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        const emp = $('#emp').value.trim().toUpperCase();
+        ocupado(f, 'Verificando…');
+        rpc('kioscoAbrir', emp, $('#num').value.trim(), $('#pin').value.trim()).then(d => {
+          almacen.set('emp', emp);
+          almacen.set('kio', d.token);
+          st.kiosco = d;
+          vistaKiosco();
+        }).catch(e => { if (!e.sesion) vistaAbrirKiosco(e.message); });
+      });
+    }
+
+    function horaLocal() {
+      return new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+
+    function vistaKiosco(mensaje) {
+      limpiarTemporizador();
+      app.innerHTML = `
+        <div class="row"><h1>${esc(st.kiosco.sucursal)}</h1><span class="muted">${esc(st.kiosco.empresa)}</span></div>
+        <div class="reloj" id="reloj">${horaLocal()}</div>
+        <p class="muted" style="text-align:center">La hora oficial del registro la pone el servidor.</p>
+        ${mensaje || ''}
+        <form class="card" id="f" autocomplete="off">
+          <label for="num">Número de empleado</label>
+          <input id="num" inputmode="numeric" required>
+          <label for="pin">PIN</label>
+          <input id="pin" type="password" inputmode="numeric" maxlength="6" required>
+          <button class="pri">Continuar</button>
+        </form>
+        <div class="pie"><button class="link" id="cerrar">Cerrar kiosco</button></div>
+        ${pie('Kiosco ' + (st.kiosco.kiosco_id || ''))}`;
+      $('#num').focus();
+      const f = $('#f');
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        const num = $('#num').value.trim(), pin = $('#pin').value.trim();
+        ocupado(f, 'Verificando…');
+        rpc('kioscoIdentificar', almacen.get('kio'), num, pin)
+          .then(d => vistaKioscoAcciones(num, pin, d))
+          .catch(e => { if (!e.sesion) vistaKiosco(aviso(e.message)); });
+      });
+      $('#cerrar').addEventListener('click', () => {
+        if (!confirm('¿Cerrar el kiosco? Un gerente tendrá que abrirlo de nuevo.')) return;
+        rpc('kioscoCerrar', almacen.get('kio')).catch(() => {});
+        almacen.set('kio', null); st.kiosco = null;
+        vistaAbrirKiosco();
+      });
+    }
+
+    function vistaKioscoAcciones(num, pin, d) {
+      limpiarTemporizador();
+      app.innerHTML = `
+        <h1>Hola, ${esc(d.nombre)}</h1>
+        <div class="card estado">${htmlUltimo(d.estado)}</div>
+        ${d.requiere_foto ? '<div class="aviso-foto">📷 Se tomará una foto como comprobante</div>' : ''}
+        <div id="botones">${htmlBotones(d.estado.permitidos)}</div>
+        <button class="link" id="cancelar">Cancelar</button>`;
+      $('#cancelar').addEventListener('click', () => vistaKiosco());
+      app.querySelectorAll('.big').forEach(b => b.addEventListener('click', async () => {
+        limpiarTemporizador();
+        app.querySelectorAll('button').forEach(x => { x.disabled = true; });
+        const tipo = b.dataset.tipo;
+        temporizador = setTimeout(() => vistaKiosco(aviso('Tiempo agotado: no se registró nada. Vuelve a intentarlo.', 'warn')), 90000);
+        const foto = await pantallaCaptura(d.nombre + ' · ' + ETQ[tipo], d.requiere_foto);
+        if (!temporizador) return; // se agotó el tiempo y el kiosco ya volvió al inicio
+        limpiarTemporizador();
+        $('#nota').textContent = 'Registrando…';
+        rpc('kioscoRegistrar', almacen.get('kio'), num, pin, tipo, nuevoId(), paraServidor(foto)).then(r => {
+          app.innerHTML = htmlComprobante(r, foto);
+          temporizador = setTimeout(() => vistaKiosco(), r.foto === 'OK' || r.foto === 'NO_REQUERIDA' ? 5000 : 8000);
+        }).catch(e => { if (!e.sesion) vistaKiosco(aviso(e.message)); });
+      }));
+      temporizador = setTimeout(() => vistaKiosco(), 20000); // inactividad: vuelve a la pantalla inicial
+    }
+
+    function iniciarKiosco() {
+      const tok = almacen.get('kio');
+      if (!tok) return vistaAbrirKiosco();
+      st.kiosco = null;
+      rpc('kioscoInfo', tok).then(d => { st.kiosco = d; vistaKiosco(); })
+        .catch(e => { if (!e.sesion) vistaAbrirKiosco(e.message); });
+    }
+
+    setInterval(() => { const r = document.getElementById('reloj'); if (r) r.textContent = horaLocal(); }, 1000);
+
+    recibirDatosDeEntrada().then(m => MODO === 'kiosco' ? iniciarKiosco() : iniciarCelular(m));
+  })();
+  </script>
 </body>
 </html>
