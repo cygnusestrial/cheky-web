@@ -138,9 +138,11 @@
 
     const PARAMS = new URLSearchParams(location.search);
     const MODO = PARAMS.get('v') === 'kiosco' ? 'kiosco' : 'celular';
-    const VERSION = 'web 1.0';
+    const VERSION = 'web 1.1';
     const URL_APP = location.origin + location.pathname;
-    const API = window.CHEKY_API || '';
+    // Acepta https://script.google.com/macros/s/ID/exec y la forma de Workspace
+    // https://script.google.com/a/macros/DOMINIO/s/ID/exec (se normaliza a la primera: es la misma implementación).
+    const API = String(window.CHEKY_API || '').trim().replace(/^https:\/\/script\.google\.com\/a\/macros\/[^/]+\/s\//, 'https://script.google.com/macros/s/');
     if (MODO === 'kiosco') document.body.classList.add('kiosco');
     if (MODO === 'kiosco') document.body.classList.add('kiosco');
     const app = document.getElementById('app');
@@ -228,7 +230,8 @@
     function rpc(fn, ...args) {
       return new Promise((resolve, reject) => {
         if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API) && !/^http:\/\/(127\.0\.0\.1|localhost):\d+\/.+\/exec$/.test(API)) {
-          return reject(new Error('Cheky no está configurado: falta la dirección del servidor.'));
+          const vista = !API ? '(vacía)' : API.length > 60 ? API.slice(0, 40) + '…' + API.slice(-12) : API;
+          return reject(new Error('Cheky no está configurado: la dirección del servidor en config.js no es válida. Encontré: ' + vista + '. Debe terminar en /exec.'));
         }
         let intento = 0;
         const reintentar = () => { setTimeout(llamar, 1000 * Math.pow(2, intento)); intento++; };
@@ -1053,7 +1056,7 @@
         const num = $('#num').value.trim(), pin = $('#pin').value.trim();
         ocupado(f, 'Verificando…');
         rpc('kioscoIdentificar', almacen.get('kio'), num, pin)
-          .then(d => vistaKioscoAcciones(num, pin, d))
+          .then(d => d.debe_cambiar_pin ? vistaKioscoCrearPin(num, pin, d.nombre) : vistaKioscoAcciones(num, pin, d))
           .catch(e => { if (!e.sesion) vistaKiosco(aviso(e.message)); });
       });
       $('#cerrar').addEventListener('click', () => {
@@ -1064,10 +1067,41 @@
       });
     }
 
-    function vistaKioscoAcciones(num, pin, d) {
+    // v2.10: quien llega con PIN temporal crea aquí su PIN antes de marcar (no todos tienen celular).
+    function vistaKioscoCrearPin(num, pinActual, nombre, error) {
+      limpiarTemporizador();
+      app.innerHTML = `
+        <h1>Hola, ${esc(nombre)}</h1>
+        <p class="muted">Tu PIN actual es temporal. Elige uno nuevo de 6 dígitos que solo tú conozcas; con él marcarás desde ahora.</p>
+        <form class="card" id="f" autocomplete="off">
+          <label for="n">PIN nuevo</label><input id="n" type="password" inputmode="numeric" maxlength="6" required>
+          <label for="c">Confirma el PIN nuevo</label><input id="c" type="password" inputmode="numeric" maxlength="6" required>
+          ${aviso(error)}
+          <button class="pri">Guardar PIN</button>
+        </form>
+        <button class="link" id="cancelar">Cancelar</button>`;
+      $('#n').focus();
+      $('#cancelar').addEventListener('click', () => vistaKiosco());
+      const f = $('#f');
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        limpiarTemporizador();
+        const n = $('#n').value.trim(), c = $('#c').value.trim();
+        if (n !== c) return vistaKioscoCrearPin(num, pinActual, nombre, 'Los PIN nuevos no coinciden.');
+        if (!/^\d{6}$/.test(n)) return vistaKioscoCrearPin(num, pinActual, nombre, 'El PIN debe tener exactamente 6 dígitos.');
+        ocupado(f, 'Guardando…');
+        rpc('kioscoCambiarPin', almacen.get('kio'), num, pinActual, n)
+          .then(d => vistaKioscoAcciones(num, n, d, aviso('PIN guardado. Desde ahora usa tu PIN nuevo.', 'ok')))
+          .catch(e => { if (!e.sesion) vistaKioscoCrearPin(num, pinActual, nombre, e.message); });
+      });
+      temporizador = setTimeout(() => vistaKiosco(), 60000); // inactividad: vuelve a la pantalla inicial
+    }
+
+    function vistaKioscoAcciones(num, pin, d, mensaje) {
       limpiarTemporizador();
       app.innerHTML = `
         <h1>Hola, ${esc(d.nombre)}</h1>
+        ${mensaje || ''}
         <div class="card estado">${htmlUltimo(d.estado)}</div>
         ${d.requiere_foto ? '<div class="aviso-foto">📷 Se tomará una foto como comprobante</div>' : ''}
         <div id="botones">${htmlBotones(d.estado.permitidos)}</div>
